@@ -24,6 +24,11 @@ export type HognoseMorphResolution = {
 const HOGNOSE_MORPHS = "https://hognose-morphs.com/morphs/all";
 const HOGNOSE_HUB_GUIDE = "https://hognosehub.com/genetics-lab/guide";
 const HOGNOSE_HUB_CRYSTAL_DIAMOND = "https://hognosehub.com/genetics-lab/superarctic-coral-superconda";
+const HOGNOSE_HUB_SNOW_CONDA = "https://hognosehub.com/genetics-lab/snow-conda";
+const HOGNOSE_HUB_ARCTIC_SNOW_CONDA = "https://hognosehub.com/genetics-lab/arctic-snow-conda";
+const HOGNOSE_HUB_SNOW_SUPERCONDA = "https://hognosehub.com/genetics-lab/snow-superconda";
+const HOGNOSE_HUB_ARCTIC_SNOW_SUPERCONDA = "https://hognosehub.com/genetics-lab/arctic-snow-superconda";
+const HOGNOSE_HUB_SUPERARCTIC_SNOW_CONDA = "https://hognosehub.com/genetics-lab/superarctic-snow-conda";
 
 const makeGene = (geneId: string, name: string, inheritance: HognoseComponent["inheritance"], aliases: string[] = []): HognoseComponent => ({
   geneId,
@@ -102,6 +107,72 @@ function withCopies(base: HognoseComponent, copies: 1 | 2, kind: HognoseComponen
 
 const NAMED: Array<{ name: string; aliases?: string[]; components: HognoseComponent[]; sourceUrls: string[]; notes?: string[] }> = [
   { name: "Grey Fog", aliases: ["Arctic Conda", "Arctic Anaconda"], components: [withCopies(findGene("arctic")!, 1, "gene"), withCopies(findGene("conda")!, 1, "gene")], sourceUrls: [HOGNOSE_MORPHS, HOGNOSE_HUB_GUIDE] },
+  {
+    name: "Snow",
+    components: [withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("axanthic")!, 2, "gene")],
+    sourceUrls: [HOGNOSE_HUB_GUIDE, HOGNOSE_HUB_SNOW_CONDA],
+    notes: ["Snow is the double-recessive combination Albino x2 + Axanthic x2; it is not a separate locus."],
+  },
+  {
+    name: "Snow Arctic",
+    components: [withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("axanthic")!, 2, "gene"), withCopies(findGene("arctic")!, 1, "gene")],
+    sourceUrls: [HOGNOSE_HUB_ARCTIC_SNOW_CONDA],
+  },
+  {
+    name: "Snow Antarctic",
+    components: [withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("axanthic")!, 2, "gene"), withCopies(findGene("antarctic")!, 1, "gene")],
+    sourceUrls: [HOGNOSE_HUB_GUIDE],
+  },
+  {
+    name: "Yeti",
+    aliases: ["Snow Conda"],
+    components: [withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("axanthic")!, 2, "gene"), withCopies(findGene("conda")!, 1, "gene")],
+    sourceUrls: [HOGNOSE_HUB_SNOW_CONDA],
+  },
+  {
+    name: "Yeti Arctic",
+    aliases: ["Arctic Snow Conda"],
+    components: [withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("axanthic")!, 2, "gene"), withCopies(findGene("arctic")!, 1, "gene"), withCopies(findGene("conda")!, 1, "gene")],
+    sourceUrls: [HOGNOSE_HUB_ARCTIC_SNOW_CONDA],
+  },
+  {
+    name: "Super Yeti",
+    aliases: ["Snow Superconda", "Superconda Snow"],
+    components: [withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("axanthic")!, 2, "gene"), withCopies(findGene("conda")!, 2, "super")],
+    sourceUrls: [HOGNOSE_HUB_SNOW_SUPERCONDA],
+  },
+  {
+    name: "Super Yeti Arctic",
+    aliases: ["Arctic Snow Superconda"],
+    components: [withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("axanthic")!, 2, "gene"), withCopies(findGene("arctic")!, 1, "gene"), withCopies(findGene("conda")!, 2, "super")],
+    sourceUrls: [HOGNOSE_HUB_ARCTIC_SNOW_SUPERCONDA],
+  },
+  {
+    name: "Avalanche",
+    components: [withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("axanthic")!, 2, "gene"), withCopies(findGene("arctic")!, 2, "super")],
+    sourceUrls: [HOGNOSE_HUB_SUPERARCTIC_SNOW_CONDA],
+  },
+  {
+    name: "Summit",
+    aliases: ["Superarctic Snow Conda"],
+    components: [withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("axanthic")!, 2, "gene"), withCopies(findGene("arctic")!, 2, "super"), withCopies(findGene("conda")!, 1, "gene")],
+    sourceUrls: [HOGNOSE_HUB_SUPERARCTIC_SNOW_CONDA],
+  },
+  {
+    name: "Super Avalanche",
+    components: [withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("axanthic")!, 2, "gene"), withCopies(findGene("arctic")!, 2, "super"), withCopies(findGene("conda")!, 2, "super")],
+    sourceUrls: [HOGNOSE_HUB_SNOW_SUPERCONDA, HOGNOSE_MORPHS],
+  },
+  {
+    name: "Snow Chocolate",
+    components: [withCopies(findGene("swiss-chocolate")!, 2, "gene"), withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("axanthic")!, 2, "gene")],
+    sourceUrls: [HOGNOSE_MORPHS],
+  },
+  {
+    name: "Snow Chocolate Superconda",
+    components: [withCopies(findGene("swiss-chocolate")!, 2, "gene"), withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("axanthic")!, 2, "gene"), withCopies(findGene("conda")!, 2, "super")],
+    sourceUrls: [HOGNOSE_MORPHS],
+  },
   { name: "Platinum", aliases: ["Arctic Superconda", "Arctic Super Conda"], components: [withCopies(findGene("arctic")!, 1, "gene"), withCopies(findGene("conda")!, 2, "super")], sourceUrls: [HOGNOSE_MORPHS, HOGNOSE_HUB_GUIDE] },
   { name: "Moonstruck", aliases: ["Arctic Conda Lavender", "Lavender Arctic Conda"], components: [withCopies(findGene("lavender")!, 2, "gene"), withCopies(findGene("arctic")!, 1, "gene"), withCopies(findGene("conda")!, 1, "gene")], sourceUrls: [HOGNOSE_MORPHS], notes: ["Canonical component formula: Lavender x2 + Arctic x1 + Conda x1."] },
   { name: "Subzero", components: [withCopies(findGene("albino")!, 2, "gene"), withCopies(findGene("arctic")!, 2, "super")], sourceUrls: [HOGNOSE_MORPHS] },

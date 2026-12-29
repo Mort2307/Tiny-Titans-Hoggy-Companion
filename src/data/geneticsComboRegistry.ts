@@ -4,7 +4,92 @@ import type { MorphComponent, MorphDefinition } from "./morphs";
  * Recognised combination names used by the genetics calculator and presentation
  * layer. These names are phenotypic/compositional labels, never new loci.
  */
+const hognoseNamedCombination = (
+  geneId: string,
+  name: string,
+  components: MorphComponent[],
+  aliases: string[] = [],
+): MorphDefinition => ({
+  geneId,
+  name,
+  aliases,
+  kind: "Combination",
+  isGene: false,
+  isCombination: true,
+  category: "Combination",
+  inheritance: "Unknown",
+  hetPossible: false,
+  verification: "Recognised",
+  components,
+  description: `Recognised Western Hognose combination: ${name}.`,
+  educationalNotes: "This is a phenotype label built from the component loci below, not an independent gene. Recessive components require two copies; Arctic and Conda copy counts describe their one-copy or super forms.",
+});
+
 export const calculatorNamedCombinations: MorphDefinition[] = [
+  hognoseNamedCombination("snow", "Snow", [
+    { morphId: "albino", type: "Gene", copies: 2 },
+    { morphId: "axanthic", type: "Gene", copies: 2 },
+  ]),
+  hognoseNamedCombination("snow-arctic", "Snow Arctic", [
+    { morphId: "albino", type: "Gene", copies: 2 },
+    { morphId: "axanthic", type: "Gene", copies: 2 },
+    { morphId: "arctic", type: "Gene", copies: 1 },
+  ]),
+  hognoseNamedCombination("snow-antarctic", "Snow Antarctic", [
+    { morphId: "albino", type: "Gene", copies: 2 },
+    { morphId: "axanthic", type: "Gene", copies: 2 },
+    { morphId: "antarctic", type: "Gene", copies: 1 },
+  ]),
+  hognoseNamedCombination("yeti", "Yeti", [
+    { morphId: "albino", type: "Gene", copies: 2 },
+    { morphId: "axanthic", type: "Gene", copies: 2 },
+    { morphId: "conda", type: "Gene", copies: 1 },
+  ], ["Snow Conda"]),
+  hognoseNamedCombination("yeti-arctic", "Yeti Arctic", [
+    { morphId: "albino", type: "Gene", copies: 2 },
+    { morphId: "axanthic", type: "Gene", copies: 2 },
+    { morphId: "arctic", type: "Gene", copies: 1 },
+    { morphId: "conda", type: "Gene", copies: 1 },
+  ], ["Arctic Snow Conda"]),
+  hognoseNamedCombination("super-yeti", "Super Yeti", [
+    { morphId: "albino", type: "Gene", copies: 2 },
+    { morphId: "axanthic", type: "Gene", copies: 2 },
+    { morphId: "conda", type: "Gene", copies: 2 },
+  ], ["Snow Superconda", "Superconda Snow"]),
+  hognoseNamedCombination("super-yeti-arctic", "Super Yeti Arctic", [
+    { morphId: "albino", type: "Gene", copies: 2 },
+    { morphId: "axanthic", type: "Gene", copies: 2 },
+    { morphId: "arctic", type: "Gene", copies: 1 },
+    { morphId: "conda", type: "Gene", copies: 2 },
+  ], ["Arctic Snow Superconda"]),
+  hognoseNamedCombination("avalanche", "Avalanche", [
+    { morphId: "albino", type: "Gene", copies: 2 },
+    { morphId: "axanthic", type: "Gene", copies: 2 },
+    { morphId: "arctic", type: "Gene", copies: 2 },
+  ]),
+  hognoseNamedCombination("summit", "Summit", [
+    { morphId: "albino", type: "Gene", copies: 2 },
+    { morphId: "axanthic", type: "Gene", copies: 2 },
+    { morphId: "arctic", type: "Gene", copies: 2 },
+    { morphId: "conda", type: "Gene", copies: 1 },
+  ], ["Superarctic Snow Conda"]),
+  hognoseNamedCombination("super-avalanche", "Super Avalanche", [
+    { morphId: "albino", type: "Gene", copies: 2 },
+    { morphId: "axanthic", type: "Gene", copies: 2 },
+    { morphId: "arctic", type: "Gene", copies: 2 },
+    { morphId: "conda", type: "Gene", copies: 2 },
+  ]),
+  hognoseNamedCombination("snow-chocolate", "Snow Chocolate", [
+    { morphId: "swiss-chocolate", type: "Gene", copies: 2 },
+    { morphId: "albino", type: "Gene", copies: 2 },
+    { morphId: "axanthic", type: "Gene", copies: 2 },
+  ]),
+  hognoseNamedCombination("snow-chocolate-superconda", "Snow Chocolate Superconda", [
+    { morphId: "swiss-chocolate", type: "Gene", copies: 2 },
+    { morphId: "albino", type: "Gene", copies: 2 },
+    { morphId: "axanthic", type: "Gene", copies: 2 },
+    { morphId: "conda", type: "Gene", copies: 2 },
+  ]),
   {
     geneId: "grey-fog",
     name: "Grey Fog",

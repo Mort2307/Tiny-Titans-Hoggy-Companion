@@ -1,4 +1,4 @@
-import type { GeneticsDatabase, LocusDefinition } from "./geneticsModel.ts";
+import type { CombinationDefinition, GeneticsDatabase, LocusDefinition } from "./geneticsModel.ts";
 
 const species = "Heterodon nasicus";
 const evidence = (claim: string, confidence: "high" | "moderate" | "limited" | "unresolved" = "moderate") => [{
@@ -83,9 +83,61 @@ const loci: LocusDefinition[] = [
   conda,
 ];
 
+const namedCombination = (
+  id: string,
+  name: string,
+  components: NonNullable<CombinationDefinition["components"]>,
+  aliases: string[] = [],
+): CombinationDefinition => ({
+  id: `heterodon-nasicus-${id}`,
+  species,
+  name,
+  ...(aliases.length ? { aliases } : {}),
+  componentLocusIds: [...new Set(components.map((component) => component.locusId))],
+  components,
+  status: "recognised",
+  evidence: evidence(
+    `${name} is recorded as a Western Hognose combination built from its listed component alleles: ${components.map((component) => `${component.alleleId} x${component.copies ?? 1}`).join(" + ")}.`,
+    "moderate",
+  ),
+});
+
+const snowBase: NonNullable<CombinationDefinition["components"]> = [
+  { locusId: "heterodon-nasicus-albino", alleleId: "albino", copies: 2 },
+  { locusId: "heterodon-nasicus-axanthic", alleleId: "axanthic", copies: 2 },
+];
+const arcticOne = { locusId: arcticAntarctic.id, alleleId: "arctic", copies: 1 as const };
+const arcticTwo = { locusId: arcticAntarctic.id, alleleId: "arctic", copies: 2 as const };
+const antarcticOne = { locusId: arcticAntarctic.id, alleleId: "antarctic", copies: 1 as const };
+const condaOne = { locusId: conda.id, alleleId: "conda", copies: 1 as const };
+const condaTwo = { locusId: conda.id, alleleId: "conda", copies: 2 as const };
+
+const snowFamilyCombinations: CombinationDefinition[] = [
+  namedCombination("snow", "Snow", [...snowBase]),
+  namedCombination("snow-arctic", "Snow Arctic", [...snowBase, arcticOne]),
+  namedCombination("snow-antarctic", "Snow Antarctic", [...snowBase, antarcticOne]),
+  namedCombination("yeti", "Yeti", [...snowBase, condaOne], ["Snow Conda"]),
+  namedCombination("yeti-arctic", "Yeti Arctic", [...snowBase, arcticOne, condaOne], ["Arctic Snow Conda"]),
+  namedCombination("super-yeti", "Super Yeti", [...snowBase, condaTwo], ["Snow Superconda", "Superconda Snow"]),
+  namedCombination("super-yeti-arctic", "Super Yeti Arctic", [...snowBase, arcticOne, condaTwo], ["Arctic Snow Superconda"]),
+  namedCombination("avalanche", "Avalanche", [...snowBase, arcticTwo]),
+  namedCombination("summit", "Summit", [...snowBase, arcticTwo, condaOne], ["Superarctic Snow Conda"]),
+  namedCombination("super-avalanche", "Super Avalanche", [...snowBase, arcticTwo, condaTwo]),
+  namedCombination("snow-chocolate", "Snow Chocolate", [
+    { locusId: "heterodon-nasicus-swiss-chocolate", alleleId: "swiss-chocolate", copies: 2 },
+    ...snowBase,
+  ]),
+  namedCombination("snow-chocolate-superconda", "Snow Chocolate Superconda", [
+    { locusId: "heterodon-nasicus-swiss-chocolate", alleleId: "swiss-chocolate", copies: 2 },
+    ...snowBase,
+    condaTwo,
+  ]),
+];
+
 export const HOGNOSE_GENETICS_DATABASE: GeneticsDatabase = {
   loci,
   combinations: [
+    ...snowFamilyCombinations,
     {
       id: "heterodon-nasicus-grey-fog",
       species,

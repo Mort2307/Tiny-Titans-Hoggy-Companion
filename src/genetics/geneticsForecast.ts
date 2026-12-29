@@ -26,8 +26,9 @@ function findAllele(locus: LocusDefinition, value: string): AlleleDefinition | u
 }
 
 function combinationMatchesParent(combination: CombinationDefinition, value: string): boolean {
-  const query = normalise(value);
-  return [combination.name, combination.id, ...(combination.aliases ?? [])].some((candidate) => normalise(candidate) === query);
+  const normaliseCombination = (entry: string) => normalise(entry).replace(/[\s-]+/g, " ");
+  const query = normaliseCombination(value);
+  return [combination.name, combination.id, ...(combination.aliases ?? [])].some((candidate) => normaliseCombination(candidate) === query);
 }
 
 function parentCombinationState(parent: ForecastParent, locus: LocusDefinition): ParentScenario | undefined {
