@@ -43,6 +43,7 @@ const RECESSIVES: HognoseComponent[] = [
   makeGene("albino", "Albino", "recessive", ["amelanistic", "amel"]),
   makeGene("axanthic", "Axanthic", "recessive", ["anery", "anerythristic"]),
   makeGene("caramel", "Caramel", "recessive"),
+  makeGene("desert", "Desert", "recessive"),
   makeGene("evans-hypo", "Evan's Hypo", "recessive", ["evans hypo", "evan's hypo", "dutch hypo", "hypo"]),
   makeGene("lavender", "Lavender", "recessive", ["lav"]),
   makeGene("leucistic", "Leucistic", "recessive", ["lucy"]),
