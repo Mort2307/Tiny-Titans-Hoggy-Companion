@@ -54,6 +54,20 @@ const snowPairing = calculateSpeciesGeneticsForecast("Heterodon nasicus", {
 assert(snowPairing.offspring.length === 1 && snowPairing.offspring[0].name === "Snow", "Snow × Snow produces the recognised Snow phenotype");
 assert(snowPairing.offspring[0].percentage === 100 && snowPairing.offspring[0].certainty === "exact", "Snow × Snow produces an exact 100% Snow prediction");
 
+const pickerSnowArctic = calculateSpeciesGeneticsForecast("Heterodon nasicus", {
+  female: { morphs: ["snow-arctic"], hets: [] },
+  male: { morphs: ["snow-arctic"], hets: [] },
+});
+assert(!pickerSnowArctic.hasUnresolvedGenetics && pickerSnowArctic.offspring.some((entry) => entry.name === "Avalanche" && entry.percentage === 25), "Picker ID snow-arctic expands to the correct Arctic and Snow copy counts");
+
+for (const [confidence, expected] of [["100%", 50], ["66%", 100 / 3], ["50%", 25]] as const) {
+  const result = calculateSpeciesGeneticsForecast("Heterodon nasicus", {
+    female: { morphs: [], hets: ["albino"], hetPercentages: { albino: confidence } },
+    male: { morphs: [], hets: [], confirmedClearLoci: ["heterodon-nasicus-albino"] },
+  });
+  approx(result.offspring.filter((entry) => entry.hetComponents.some((part) => part.geneId === "albino")).reduce((sum, entry) => sum + (entry.percentage ?? 0), 0), expected, `Albino carrier probability with ${confidence} parent`);
+}
+
 const snowToClear = calculateSpeciesGeneticsForecast("Heterodon nasicus", {
   female: { morphs: ["Snow"], hets: [] },
   male: { morphs: [], hets: [], confirmedClearLoci: ["heterodon-nasicus-albino", "heterodon-nasicus-axanthic"] },
