@@ -1,3 +1,4 @@
+import { HOGNOSE_HET_GENES } from "../genetics/hognoseHetCatalogue";
 import { morphs as canonicalMorphs, type MorphDefinition } from "./morphs";
 import { hognoseMorphCatalog, type MorphReferenceEntry } from "./hognoseMorphCatalog";
 import { morphReferenceAdditions } from "./morphReferenceAdditions";
@@ -123,7 +124,16 @@ function mergeMorphs(canonical: MorphDefinition[], reference: Array<MorphReferen
   return result;
 }
 
-const mergedMorphs = mergeMorphs(canonicalMorphs, [...hognoseMorphCatalog, ...morphReferenceAdditions, ...fullHognoseMorphTaxonomy, ...morphMarketTraits]);
+const reviewedRecessives = HOGNOSE_HET_GENES.map((gene) => ({
+  ...gene,
+  ...canonicalMorphs.find((existing) => existing.geneId === gene.geneId),
+  geneId: gene.geneId,
+  name: gene.name,
+  aliases: [...new Set([...gene.aliases, ...(canonicalMorphs.find((existing) => existing.geneId === gene.geneId)?.aliases ?? [])])],
+  inheritance: gene.inheritance,
+  hetPossible: true,
+}));
+const mergedMorphs = mergeMorphs([...canonicalMorphs.filter((morph) => !reviewedRecessives.some((gene) => gene.geneId === morph.geneId)), ...reviewedRecessives], [...hognoseMorphCatalog, ...morphReferenceAdditions, ...fullHognoseMorphTaxonomy, ...morphMarketTraits]);
 export const masterMorphs: MasterMorphDefinition[] = enrichMorphDatabase(mergedMorphs) as MasterMorphDefinition[];
 
 function resolverSourceLinks(urls: string[]): MorphEvidenceSourceDefinition[] {
@@ -203,7 +213,7 @@ function isCalculatorEligible(morph: MasterMorphDefinition): boolean {
 }
 
 export function getMasterHetGenes(): MasterMorphDefinition[] {
-  return masterMorphs.filter((morph) => isCalculatorEligible(morph) && morph.isGene && morph.kind === "Gene" && morph.hetPossible === true);
+  return masterMorphs.filter((morph) => HOGNOSE_HET_GENES.some((gene) => gene.geneId === morph.geneId));
 }
 
 export function getMasterVisualMorphs(): MasterMorphDefinition[] {

@@ -1,3 +1,4 @@
+import { HOGNOSE_HET_GENES } from "../../genetics/hognoseHetCatalogue";
 import {
   getMasterCalculatorMorphs,
   getMasterVisualMorphs,
@@ -141,7 +142,10 @@ export function getSpeciesCombinationMorphs(speciesId: string | null | undefined
 }
 
 export function getSpeciesVisualMorphs(speciesId: string | null | undefined): MasterMorphDefinition[] {
-  if (isHognose(speciesId)) return getMasterVisualMorphs();
+  if (isHognose(speciesId)) {
+    const reviewedIds = new Set(HOGNOSE_HET_GENES.map((gene) => gene.geneId));
+    return [...HOGNOSE_HET_GENES, ...getMasterVisualMorphs().filter((morph) => !reviewedIds.has(morph.geneId))];
+  }
   const species = getSpeciesRecord(speciesId);
   if (!species) return [];
   const mapped = getCatalogue(speciesId);
@@ -150,12 +154,12 @@ export function getSpeciesVisualMorphs(speciesId: string | null | undefined): Ma
 }
 
 export function getSpeciesHetGenes(speciesId: string | null | undefined): MasterMorphDefinition[] {
-  if (isHognose(speciesId)) return getMasterVisualMorphs().filter((morph) => morph.isGene && morph.kind === "Gene" && morph.hetPossible === true);
+  if (isHognose(speciesId)) return HOGNOSE_HET_GENES;
   return getCatalogue(speciesId).filter((morph) => morph.isGene && morph.hetPossible === true);
 }
 
 export function getSpeciesCalculatorMorphs(speciesId: string | null | undefined): MasterMorphDefinition[] {
-  if (isHognose(speciesId)) return getMasterCalculatorMorphs();
+  if (isHognose(speciesId)) return [...HOGNOSE_HET_GENES, ...getMasterCalculatorMorphs().filter((morph) => !HOGNOSE_HET_GENES.some((gene) => gene.geneId === morph.geneId))];
   // Avian ZW sex linkage and combinations require separate validation; no automated odds yet.
   if (getSpeciesRecord(speciesId)?.className === "bird") return [];
   return getCatalogue(speciesId).filter((morph) => morph.isGene && ["Recessive", "Incomplete Dominant", "Dominant"].includes(morph.inheritance));

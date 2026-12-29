@@ -159,3 +159,28 @@ try { calculateGenome(hogDatabase, parentA, crossSpeciesInput); } catch (error) 
 assert(crossSpeciesRejected, "cross-species breeding is rejected");
 
 console.log("Genetics runtime tests passed: inheritance, super states, alleles, aliases, combination expansion, bounded zygosity, explicit genotype requirements and species safety.");
+// Audited Western Hognose carrier catalogue and scalable joint/marginal forecast.
+const { HOGNOSE_HET_GENES, HOGNOSE_HET_REFERENCE_OPTIONS, resolveHognoseHet } = await import("../src/genetics/hognoseHetCatalogue.ts");
+const reviewed = HOGNOSE_HET_GENES.map((entry) => entry.geneId);
+assert(reviewed.length === 12 && new Set(reviewed).size === reviewed.length, "Each reviewed recessive locus is listed exactly once");
+for (const id of ["desert", "evans-hypo", "pink-pastel-albino", "pistachio", "swiss-chocolate"]) assert(reviewed.includes(id), `Missing or hidden recessive ${id} is accessible`);
+assert(!reviewed.includes("cinnamon") && !reviewed.includes("toffee-glow"), "Dominant and named combination entries are not single-locus carrier options");
+for (const alias of ["Evan's Hypo", "Dutch Hypo", "true-hypo", "evan-s-hypo"]) assert(resolveHognoseHet(alias)?.geneId === "evans-hypo", `Alias ${alias} resolves to one locus`);
+assert(HOGNOSE_HET_REFERENCE_OPTIONS.some((entry) => entry.geneId === "frosted" && entry.verification === "Unverified"), "Frosted claim is recordable but not modelled as a proven independent locus");
+const desertCross = calculateSpeciesGeneticsForecast("Heterodon nasicus", { female: { morphs: ["desert"], hets: [] }, male: { morphs: [], hets: [], confirmedClearLoci: ["heterodon-nasicus-desert"] } });
+assert(desertCross.offspring.length === 1 && desertCross.offspring[0].hetComponents[0]?.geneId === "desert" && desertCross.offspring[0].percentage === 100, "Desert visual × documented clear yields confirmed hets");
+const hetCross = calculateSpeciesGeneticsForecast("Heterodon nasicus", { female: { morphs: [], hets: ["albino"] }, male: { morphs: [], hets: ["albino"] } });
+approx(hetCross.locusForecasts?.[0].nonvisualCarrierChance ?? 0, 200 / 3, "Nonvisual siblings of confirmed het × het have two-thirds carrier chance");
+assert(hetCross.offspring.length === 3, "Equivalent maternal/paternal order does not duplicate genotype rows");
+const snowBundle = calculateSpeciesGeneticsForecast("Heterodon nasicus", { female: { morphs: [], hets: ["Snow"] }, male: { morphs: ["Snow"], hets: [] } });
+approx(snowBundle.offspring.find((entry) => entry.name === "Snow")?.percentage ?? 0, 25, "Confirmed double het Snow expands to two supported recessive genes");
+const coralClaim = calculateSpeciesGeneticsForecast("Heterodon nasicus", { female: { morphs: [], hets: ["Coral"], hetPercentages: { Coral: "25%" } }, male: { morphs: [], hets: [], confirmedClearLoci: ["heterodon-nasicus-albino", "heterodon-nasicus-lavender"] } });
+assert(coralClaim.marginalOnly && coralClaim.offspring.length === 0 && coralClaim.locusForecasts?.length === 2, "Possible combined claim has marginal forecasts, never invented joint odds");
+for (const locus of coralClaim.locusForecasts ?? []) approx(locus.outcomes.find((entry) => entry.label.startsWith("Het "))?.max ?? 0, 12.5, "25% possible carrier × known clear");
+const frostClaim = calculateSpeciesGeneticsForecast("Heterodon nasicus", { female: { morphs: [], hets: ["Frosted", "lavender"], hetPercentages: { Frosted: "50%", lavender: "100%" } }, male: { morphs: [], hets: [], confirmedClearLoci: ["heterodon-nasicus-lavender"] } });
+assert(frostClaim.marginalOnly && frostClaim.forecastNotes?.some((note) => note.includes("Frost")), "Unresolved claim remains visible");
+approx(frostClaim.locusForecasts?.find((locus) => locus.name === "Lavender")?.outcomes.find((entry) => entry.label.startsWith("Het "))?.max ?? 0, 50, "Unresolved Frosted does not erase supported Lavender calculation");
+const large = calculateSpeciesGeneticsForecast("Heterodon nasicus", { female: { morphs: [], hets: reviewed, hetPercentages: Object.fromEntries(reviewed.map((gene) => [gene, "66%" as const])) }, male: { morphs: [], hets: reviewed, hetPercentages: Object.fromEntries(reviewed.map((gene) => [gene, "50%" as const])) } });
+assert(large.marginalOnly && large.offspring.length === 0 && large.locusForecasts?.length === reviewed.length, "Large all-locus selection keeps all genes without exponential enumeration");
+for (const locus of large.locusForecasts ?? []) approx(locus.outcomes.reduce((sum, outcome) => sum + outcome.max, 0), 100, "Each marginal distribution conserves probability");
+console.log("Audited carrier catalogue, named-het confidence, Desert and large pairing tests passed.");

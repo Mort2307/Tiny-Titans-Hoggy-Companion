@@ -53,7 +53,7 @@ const entry = (
 const geneNames = [
   ["Normal", "Unknown"], ["Albino", "Recessive"], ["Anaconda", "Incomplete Dominant"], ["Conda", "Incomplete Dominant"],
   ["Antarctic", "Incomplete Dominant"], ["Arctic", "Incomplete Dominant"], ["Axanthic", "Recessive"], ["Caramel", "Recessive"],
-  ["Cinnamon", "Dominant"], ["Desert", "Unknown"], ["Evan's Hypo", "Recessive"], ["Dutch Hypo", "Recessive"],
+  ["Cinnamon", "Dominant"], ["Desert", "Recessive"], ["Evan's Hypo", "Recessive"], ["Dutch Hypo", "Recessive"],
   ["True Hypo", "Recessive"], ["Lavender", "Recessive"], ["Leucistic", "Recessive"], ["Pink Pastel Albino", "Recessive"],
   ["Pistachio", "Recessive"], ["Sable", "Recessive"], ["Superarctic", "Incomplete Dominant"], ["Superantarctic", "Incomplete Dominant"],
   ["Superconda", "Incomplete Dominant"], ["Swiss Chocolate", "Recessive"], ["Toffeebelly", "Recessive"], ["Banded", "Unknown"],

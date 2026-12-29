@@ -315,7 +315,7 @@ export const morphs: MorphDefinition[] = [
     isGene: true,
     category: "Morph",
     inheritance: "Dominant",
-    hetPossible: true,
+    hetPossible: false,
     verification: "Recognised",
     description:
       "A recognised Western Hognose colour mutation.",
@@ -846,9 +846,7 @@ export const morphs: MorphDefinition[] = [
   {
     geneId: "pink-pastel",
     name: "Pink Pastel",
-    aliases: [
-      "Pink Pastel Albino",
-    ],
+    aliases: [],
     kind: "Line-bred",
     isGene: false,
     category: "Line-bred",
