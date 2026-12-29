@@ -3,6 +3,7 @@ import { HOGNOSE_GENETICS_DATABASE } from "../src/genetics/hognoseGenetics.ts";
 import { CORN_SNAKE_GENETICS_DATABASE } from "../src/genetics/cornSnakeGenetics.ts";
 import { buildSnakeGenome } from "../src/genetics/geneticsSnakeAdapter.ts";
 import { calculateSpeciesGeneticsForecast } from "../src/genetics/geneticsForecast.ts";
+import { resolveHognoseMorphInput } from "../src/genetics/hognoseMorphResolver.ts";
 import type { GeneticsCalculatorInput } from "../src/types/genetics.ts";
 
 const assert = (condition: unknown, message: string): asserts condition => { if (!condition) throw new Error(`Genetics runtime test failed: ${message}`); };
@@ -37,12 +38,14 @@ const snowCondaAlias = resolveCombination(HOGNOSE_GENETICS_DATABASE, "Heterodon 
 const snowArctic = resolveCombination(HOGNOSE_GENETICS_DATABASE, "Heterodon nasicus", "Yeti Arctic");
 const superYeti = resolveCombination(HOGNOSE_GENETICS_DATABASE, "Heterodon nasicus", "Super Yeti");
 const superYetiAlias = resolveCombination(HOGNOSE_GENETICS_DATABASE, "Heterodon nasicus", "Superconda Snow");
+const snowResolution = resolveHognoseMorphInput("Snow");
+assert(snowResolution.confidence === "high" && snowResolution.components.length === 2, "Snow resolves through the authoritative Hognose name resolver");
 assert(snow?.components?.length === 2, "Snow is registered as a two-locus combination");
 assert(snow.components?.some((component) => component.locusId === "heterodon-nasicus-albino" && component.alleleId === "albino" && component.copies === 2), "Snow includes two copies of Albino");
 assert(snow.components?.some((component) => component.locusId === "heterodon-nasicus-axanthic" && component.alleleId === "axanthic" && component.copies === 2), "Snow includes two copies of Axanthic");
 assert(snowConda?.id === snowCondaAlias?.id, "Snow Conda resolves as the Yeti alias");
 assert(snowArctic?.components?.length === 4, "Yeti Arctic expands to Albino, Axanthic, Arctic and Conda loci");
-assert(superYeti?.id === superYetiAlias?.id && superYeti.components?.some((component) => component.locusId === conda.id && component.copies === 2), "Super Yeti aliases resolve to Snow plus two Conda copies");
+assert(superYeti?.id === superYetiAlias?.id && superYeti.components?.some((component) => component.locusId === "heterodon-nasicus-conda" && component.copies === 2), "Super Yeti aliases resolve to Snow plus two Conda copies");
 
 const snowPairing = calculateSpeciesGeneticsForecast("Heterodon nasicus", {
   female: { morphs: ["Snow"], hets: [] },
