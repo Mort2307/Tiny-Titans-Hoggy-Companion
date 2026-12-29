@@ -31,6 +31,33 @@ assert(allelicCross.length === 4, "Amel × Ultra produces four allelic genotypes
 assert(allelicCross.some((o) => o.phenotypeStatus === "mixed_allelic"), "Amel/Ultra mixed genotype is explicitly marked mixed_allelic");
 approx(allelicCross.reduce((sum, outcome) => sum + outcome.probability, 0), 1, "allelic probability total");
 
+const snow = resolveCombination(HOGNOSE_GENETICS_DATABASE, "Heterodon nasicus", "Snow");
+const snowConda = resolveCombination(HOGNOSE_GENETICS_DATABASE, "Heterodon nasicus", "Yeti");
+const snowCondaAlias = resolveCombination(HOGNOSE_GENETICS_DATABASE, "Heterodon nasicus", "Snow Conda");
+const snowArctic = resolveCombination(HOGNOSE_GENETICS_DATABASE, "Heterodon nasicus", "Yeti Arctic");
+const superYeti = resolveCombination(HOGNOSE_GENETICS_DATABASE, "Heterodon nasicus", "Super Yeti");
+const superYetiAlias = resolveCombination(HOGNOSE_GENETICS_DATABASE, "Heterodon nasicus", "Superconda Snow");
+assert(snow?.components?.length === 2, "Snow is registered as a two-locus combination");
+assert(snow.components?.some((component) => component.locusId === "heterodon-nasicus-albino" && component.alleleId === "albino" && component.copies === 2), "Snow includes two copies of Albino");
+assert(snow.components?.some((component) => component.locusId === "heterodon-nasicus-axanthic" && component.alleleId === "axanthic" && component.copies === 2), "Snow includes two copies of Axanthic");
+assert(snowConda?.id === snowCondaAlias?.id, "Snow Conda resolves as the Yeti alias");
+assert(snowArctic?.components?.length === 4, "Yeti Arctic expands to Albino, Axanthic, Arctic and Conda loci");
+assert(superYeti?.id === superYetiAlias?.id && superYeti.components?.some((component) => component.locusId === conda.id && component.copies === 2), "Super Yeti aliases resolve to Snow plus two Conda copies");
+
+const snowPairing = calculateSpeciesGeneticsForecast("Heterodon nasicus", {
+  female: { morphs: ["Snow"], hets: [] },
+  male: { morphs: ["Snow"], hets: [] },
+});
+assert(snowPairing.offspring.length === 1 && snowPairing.offspring[0].name === "Snow", "Snow × Snow produces the recognised Snow phenotype");
+assert(snowPairing.offspring[0].percentage === 100 && snowPairing.offspring[0].certainty === "exact", "Snow × Snow produces an exact 100% Snow prediction");
+
+const snowToClear = calculateSpeciesGeneticsForecast("Heterodon nasicus", {
+  female: { morphs: ["Snow"], hets: [] },
+  male: { morphs: [], hets: [], confirmedClearLoci: ["heterodon-nasicus-albino", "heterodon-nasicus-axanthic"] },
+});
+assert(snowToClear.offspring.length === 1 && snowToClear.offspring[0].percentage === 100, "Snow × documented-clear produces an exact 100% genotype outcome");
+assert(snowToClear.offspring[0].hetComponents.some((component) => component.geneId === "albino") && snowToClear.offspring[0].hetComponents.some((component) => component.geneId === "axanthic"), "Snow × documented-clear exposes both 100% het offspring components");
+
 const hogCombo = resolveCombination(HOGNOSE_GENETICS_DATABASE, "Heterodon nasicus", "Grey Fog");
 const hogAlias = resolveCombination(HOGNOSE_GENETICS_DATABASE, "Heterodon nasicus", "Arctic Conda");
 assert(hogCombo?.id === hogAlias?.id, "Grey Fog reverse alias resolves to the same combination");
