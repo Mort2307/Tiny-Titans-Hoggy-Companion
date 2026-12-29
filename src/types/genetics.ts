@@ -3,7 +3,7 @@ import type { MorphDefinition } from "../data/morphs";
 // Tiny Titans genetics contracts. Stable geneId values are the identity;
 // display names and aliases are presentation/input only.
 
-export type HetPercentage = 50 | 66 | 100 | "50%" | "66%" | "100%";
+export type HetPercentage = 25 | 50 | 66 | 100 | "25%" | "50%" | "66%" | "100%";
 export type GeneticHetPercentage = number;
 
 export type Het = {
@@ -70,9 +70,19 @@ export type GeneticsCalculatorInput = {
   male: ParentGenetics;
 };
 
+export type LocusForecast = {
+  locusId: string;
+  name: string;
+  outcomes: { label: string; min: number; max: number }[];
+  nonvisualCarrierChance?: number;
+};
+
 export type GeneticsCalculatorResult = {
   input: GeneticsCalculatorInput;
   offspring: OffspringResult[];
+  locusForecasts?: LocusForecast[];
+  forecastNotes?: string[];
+  marginalOnly?: boolean;
   hasUnresolvedGenetics: boolean;
 };
 
