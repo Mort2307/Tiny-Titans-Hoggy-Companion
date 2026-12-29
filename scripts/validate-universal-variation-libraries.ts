@@ -3,11 +3,17 @@ import {
   getSpeciesVariationLibraryCoverage,
   getSpeciesVariationLibraryStatus,
   getSpeciesVisualMorphs,
+  getSpeciesHetGenes,
 } from "../src/data/species/speciesGenetics";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error("[variation-library] " + message);
 }
+
+const hognoseHets = getSpeciesHetGenes("heterodon-nasicus");
+assert(hognoseHets.length === 12 && new Set(hognoseHets.map((entry) => entry.geneId)).size === 12, "Hognose dropdown must expose distinct reviewed recessive loci.");
+assert(hognoseHets.every((entry) => entry.kind === "Gene" && entry.inheritance === "Recessive" && entry.hetPossible), "Only actual recessive genes are in the primary het dropdown.");
+for (const id of ["desert", "pink-pastel-albino", "pistachio", "swiss-chocolate", "evans-hypo"]) assert(hognoseHets.some((entry) => entry.geneId === id), "Missing Hognose carrier option: " + id);
 
 let complete = 0;
 let researchRequired = 0;
