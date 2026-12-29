@@ -1,4 +1,5 @@
-import type { GeneticsCalculatorInput, GeneticsCalculatorResult, HetPercentage, OffspringComponent, OffspringResult } from "../types/genetics";
+import type { GeneticsCalculatorInput, GeneticsCalculatorResult, HetPercentage, LocusForecast, OffspringComponent, OffspringResult } from "../types/genetics";
+import { hognoseHetComponents, resolveHognoseHet } from "./hognoseHetCatalogue.ts";
 import { GENETICS_DATABASE } from "./geneticsDatabase.ts";
 import { morphs as hognoseMorphs } from "../data/morphs.ts";
 import { calculateLocus, getLocusAllele, type AlleleDefinition, type GeneticState, type LocusDefinition, type CombinationDefinition } from "./geneticsModel.ts";
@@ -8,11 +9,12 @@ type ParentScenario = { state: GeneticState; weight?: number; label: string; unk
 type ChildLocus = { locus: LocusDefinition; state: GeneticState; probability: number; label: string; phenotypeStatus: string; superForm: boolean; copiesByAllele: Record<string, number> };
 type ForecastScenario = { probabilityKnown: boolean; probability: number; probabilityRange?: { min: number; max: number }; labels: string[]; conditionalPath: string[]; loci: ChildLocus[] };
 
-const normalise = (value: string) => value.trim().toLowerCase();
+const normalise = (value: string) => value.trim().toLowerCase().replace(/[’‘]/g, "'");
 
 function hetProbability(value: HetPercentage): number {
   if (value === "66%" || value === 66) return 2 / 3;
   if (value === "50%" || value === 50) return 0.5;
+  if (value === "25%" || value === 25) return 0.25;
   return 1;
 }
 
@@ -94,6 +96,43 @@ function expandRecordedParent(species: string, parent: ForecastParent): { parent
   };
 }
 
+function expandHognoseCarrierClaims(parent: ForecastParent) {
+  const notes: string[] = [];
+  const percentages: Record<string, HetPercentage> = {};
+  const conflicted = new Set<string>();
+  let marginalOnly = false;
+  for (const raw of parent.hets) {
+    const entry = resolveHognoseHet(raw);
+    const confidence = parent.hetPercentages?.[raw] ?? "100%";
+    const genes = hognoseHetComponents(raw);
+    if (!entry || !genes.length) {
+      notes.push(`${confidence} Het ${entry?.name ?? raw}: recorded claim, inheritance not modelled.`);
+      marginalOnly = true;
+      continue;
+    }
+    if (genes.length > 1 && hetProbability(confidence) < 1) {
+      notes.push(`${confidence} possible het ${entry.name}: component carrier chances only. Joint genotype certainty is not specified.`);
+      marginalOnly = true;
+    }
+    for (const gene of genes) {
+      if (percentages[gene] !== undefined && hetProbability(percentages[gene]) !== hetProbability(confidence)) {
+        conflicted.add(gene);
+        notes.push(`Conflicting carrier confidences for ${gene}; that carrier claim is withheld.`);
+        marginalOnly = true;
+      }
+      percentages[gene] = confidence;
+    }
+  }
+  for (const gene of conflicted) delete percentages[gene];
+  for (const gene of Object.keys(percentages)) {
+    if (parent.morphs.includes(gene)) {
+      delete percentages[gene];
+      notes.push(`${gene} is recorded as visual and carrier; the visual genotype takes precedence.`);
+    }
+  }
+  return { parent: { ...parent, hets: Object.keys(percentages), hetPercentages: percentages }, notes, marginalOnly };
+}
+
 function parentLocusScenarios(parent: ForecastParent, locus: LocusDefinition): ParentScenario[] {
   const wild = locus.alleles.find((entry) => entry.isWildType);
   if (!wild) return [];
@@ -144,7 +183,7 @@ function parentLocusScenarios(parent: ForecastParent, locus: LocusDefinition): P
     return [
       { state: { locusId: locus.id, paternalAlleleId: allele.id, maternalAlleleId: wild.id }, weight: p, label: `${hetPercentage} Het ${allele.name}`, unknown: false },
       { state: { locusId: locus.id, paternalAlleleId: wild.id, maternalAlleleId: wild.id }, weight: 1 - p, label: `${Math.round((1 - p) * 100)}% not Het ${allele.name}`, unknown: false },
-    ];
+    ].filter((scenario) => scenario.weight > 0);
   }
 
   if (parent.confirmedClearLoci?.includes(locus.id)) {
@@ -239,7 +278,7 @@ function makeOutcome(species: string, scenario: ForecastScenario, index: number)
   const name = combination?.name ?? (visualComponents.length ? visualComponents.map((component) => component.state === "Super" ? `Super ${component.name}` : component.name).sort().join(" + ") : "No tracked visual traits");
   const exactProbability = scenario.probabilityKnown ? scenario.probability * 100 : undefined;
   const result: OffspringResult = {
-    id: `${scenario.loci.map((child) => `${child.locus.id}:${child.state.paternalAlleleId}/${child.state.maternalAlleleId}`).sort().join("|")}|${index}`,
+    id: `${scenario.loci.map((child) => `${child.locus.id}:${[child.state.paternalAlleleId, child.state.maternalAlleleId].sort().join("/")}`).sort().join("|")}|${index}`,
     name,
     ...(exactProbability === undefined ? {} : { percentage: exactProbability }),
     ...(scenario.probabilityRange ? { probabilityRange: { min: scenario.probabilityRange.min * 100, max: scenario.probabilityRange.max * 100 } } : {}),
@@ -267,6 +306,31 @@ function exactLocusChildren(locus: LocusDefinition, mother: ParentScenario, fath
   }));
 }
 
+type LocusScenarios = { locus: LocusDefinition; mother: ParentScenario[]; father: ParentScenario[] };
+function summariseLocus(entry: LocusScenarios): LocusForecast {
+  const distributions = new Map<string, Map<string, number>>();
+  const labels = new Map<string, string>();
+  for (const mother of entry.mother) for (const father of entry.father) {
+    const category = [mother.unknown ? mother.label : "weighted", father.unknown ? father.label : "weighted"].join("|");
+    const distribution = distributions.get(category) ?? new Map<string, number>();
+    distributions.set(category, distribution);
+    for (const child of exactLocusChildren(entry.locus, mother, father)) {
+      const key = [child.state.paternalAlleleId, child.state.maternalAlleleId].sort().join("|");
+      labels.set(key, child.phenotypeStatus === "wild_type" ? "Clear / wild type" : child.superForm ? `Super ${entry.locus.name}` : child.label);
+      distribution.set(key, (distribution.get(key) ?? 0) + (mother.weight ?? 1) * (father.weight ?? 1) * child.probability * 100);
+    }
+  }
+  const baselineOnly = entry.locus.inheritance !== "recessive" && [...entry.mother, ...entry.father].some((parent) => parent.unknown && parent.label.includes("undocumented"));
+  const outcomes = [...labels].map(([key, label]) => {
+    const values = [...distributions.values()].map((distribution) => distribution.get(key) ?? 0);
+    return { label, min: baselineOnly ? 0 : Math.min(...values), max: Math.max(...values) };
+  }).filter((entry) => entry.max > 0);
+  const exact = distributions.size === 1 && !entry.mother.some((p) => p.unknown) && !entry.father.some((p) => p.unknown);
+  const carrier = outcomes.filter((outcome) => outcome.label.startsWith("Het ")).reduce((sum, outcome) => sum + outcome.max, 0);
+  const clear = outcomes.filter((outcome) => outcome.label === "Clear / wild type").reduce((sum, outcome) => sum + outcome.max, 0);
+  return { locusId: entry.locus.id, name: entry.locus.name, outcomes, ...(entry.locus.inheritance === "recessive" && exact && carrier + clear > 0 ? { nonvisualCarrierChance: 100 * carrier / (carrier + clear) } : {}) };
+}
+
 export function calculateSpeciesGeneticsForecast(species: string, input: GeneticsCalculatorInput): GeneticsCalculatorResult {
   if (input.female.morphs.length === 0 && input.female.hets.length === 0 && input.male.morphs.length === 0 && input.male.hets.length === 0 && !(input.female.confirmedClearLoci?.length) && !(input.male.confirmedClearLoci?.length)) {
     return { input, offspring: [], hasUnresolvedGenetics: false };
@@ -274,7 +338,12 @@ export function calculateSpeciesGeneticsForecast(species: string, input: Genetic
 
   const mother = expandRecordedParent(species, input.female);
   const father = expandRecordedParent(species, input.male);
-  const workingInput: GeneticsCalculatorInput = { female: mother.parent, male: father.parent };
+  const hognose = species === "Heterodon nasicus";
+  const femaleClaims = hognose ? expandHognoseCarrierClaims(mother.parent) : { parent: mother.parent, notes: [], marginalOnly: false };
+  const maleClaims = hognose ? expandHognoseCarrierClaims(father.parent) : { parent: father.parent, notes: [], marginalOnly: false };
+  const workingInput: GeneticsCalculatorInput = { female: femaleClaims.parent, male: maleClaims.parent };
+  const forecastNotes = [...new Set([...femaleClaims.notes, ...maleClaims.notes])];
+  if (mother.unsupported.length || father.unsupported.length) forecastNotes.push(`Unmodelled visual genetics: ${[...mother.unsupported, ...father.unsupported].join(", ")}.`);
   const unsupportedTraits = [...mother.unsupported, ...father.unsupported];
   const loci = relevantLoci(species, workingInput.female, workingInput.male);
   // A keeper can select a visual variation for which no Mendelian model exists.
@@ -286,7 +355,7 @@ export function calculateSpeciesGeneticsForecast(species: string, input: Genetic
       combinationMatchesParent(combination, name) && Boolean(combination.components?.length)));
   // Unsupported labels are reported as unresolved, but documented component
   // genetics still get a conditional forecast when their loci are calculable.
-  if (loci.length === 0) return { input, offspring: [], hasUnresolvedGenetics: true };
+  if (loci.length === 0) return { input, offspring: [], forecastNotes, hasUnresolvedGenetics: true };
   if (!knownNames) return { input, offspring: [], hasUnresolvedGenetics: true };
   const scenariosByLocus = loci.map((locus) => ({
     locus,
@@ -296,6 +365,17 @@ export function calculateSpeciesGeneticsForecast(species: string, input: Genetic
 
   const invalid = scenariosByLocus.find((entry) => entry.mother.length === 0 || entry.father.length === 0);
   if (invalid) return { input, offspring: [], hasUnresolvedGenetics: true };
+
+  const locusForecasts = scenariosByLocus.map(summariseLocus);
+  // Do not multiply joint outcomes when inheritance/linkage or a possible
+  // combined carrier claim is unresolved. Keep every selected locus visible.
+  const linked = hognose && loci.some((locus) => locus.id === "heterodon-nasicus-caramel") && loci.some((locus) => locus.id === "heterodon-nasicus-evans-hypo");
+  if (linked) forecastNotes.push("Caramel and Hypo have reported linkage and conflicting Frost definitions; combined odds are withheld.");
+  const estimatedBranches = scenariosByLocus.reduce((total, entry) => total * entry.mother.reduce((sum, mother) => sum + entry.father.reduce((count, father) => count + exactLocusChildren(entry.locus, mother, father).length, 0), 0), 1);
+  if (estimatedBranches > 4096) forecastNotes.push("Large pairing: every selected locus is calculated below. Full combined-genotype enumeration is not displayed because it would be too large.");
+  if (femaleClaims.marginalOnly || maleClaims.marginalOnly || linked || estimatedBranches > 4096) {
+    return { input, offspring: [], locusForecasts, forecastNotes, marginalOnly: true, hasUnresolvedGenetics: femaleClaims.marginalOnly || maleClaims.marginalOnly || linked || unsupportedTraits.length > 0 || scenariosByLocus.some((entry) => [...entry.mother, ...entry.father].some((parent) => parent.unknown)) };
+  }
 
   let scenarios: ForecastScenario[] = [{ probabilityKnown: true, probability: 1, labels: [], conditionalPath: [], loci: [] }];
   for (const locus of scenariosByLocus) {
@@ -339,7 +419,7 @@ export function calculateSpeciesGeneticsForecast(species: string, input: Genetic
     byConditionalKey: Map<string, number>;
   }>();
   for (const scenario of scenarios) {
-    const key = scenario.loci.map((child) => `${child.locus.id}:${child.state.paternalAlleleId}/${child.state.maternalAlleleId}`).sort().join("|");
+    const key = scenario.loci.map((child) => `${child.locus.id}:${[child.state.paternalAlleleId, child.state.maternalAlleleId].sort().join("/")}`).sort().join("|");
     const conditionalKey = scenario.conditionalPath.join("|");
     const existing = merged.get(key);
     if (!existing) {
@@ -350,6 +430,8 @@ export function calculateSpeciesGeneticsForecast(species: string, input: Genetic
     }
   }
 
+  const incompletelyModelled = unsupportedTraits.length > 0 || scenarios.some((scenario) =>
+    scenario.conditionalPath.some((part) => part.includes(":wild/wild")));
   let index = 0;
   const offspring = [...merged.values()].map((entry) => {
     const probabilities = conditionalKeys.map((key) => entry.byConditionalKey.get(key) ?? 0);
@@ -357,8 +439,6 @@ export function calculateSpeciesGeneticsForecast(species: string, input: Genetic
     const max = Math.max(...probabilities);
     // A single undocumented wild-type baseline is deliberately not exhaustive,
     // and unsupported phenotypes also prevent asserting a positive lower bound.
-    const incompletelyModelled = unsupportedTraits.length > 0 || scenarios.some((scenario) =>
-      scenario.conditionalPath.some((part) => part.includes(":wild/wild")));
     const scenario: ForecastScenario = {
       ...entry.scenario,
       probabilityKnown: !anyConditional,
@@ -370,6 +450,8 @@ export function calculateSpeciesGeneticsForecast(species: string, input: Genetic
   });
   return {
     input,
+    locusForecasts,
+    forecastNotes,
     offspring: offspring.sort((a, b) => (b.percentage ?? b.probabilityRange?.max ?? -1) - (a.percentage ?? a.probabilityRange?.max ?? -1) || a.name.localeCompare(b.name)),
     hasUnresolvedGenetics: unsupportedTraits.length > 0 || offspring.some((result) => result.hasUnresolvedGenetics),
   };
